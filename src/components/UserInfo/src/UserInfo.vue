@@ -1,45 +1,57 @@
+<!--
+  用户信息下拉组件 UserInfo.vue
+  功能：显示用户头像和用户名，点击展开下拉菜单
+  菜单项：个人中心、文档、锁定屏幕、退出登录
+  同时管理锁屏对话框和锁屏页面
+-->
 <script setup lang="ts">
+// Element Plus 下拉菜单组件
 import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus'
+// 国际化 hook
 import { useI18n } from '@/hooks/web/useI18n'
+// 设计工具 hook
 import { useDesign } from '@/hooks/web/useDesign'
+// 锁屏对话框组件
 import LockDialog from './components/LockDialog.vue'
 import { ref, computed } from 'vue'
+// 锁屏页面组件
 import LockPage from './components/LockPage.vue'
+// 锁屏 store
 import { useLockStore } from '@/store/modules/lock'
+// 用户 store（用于登出）
 import { useUserStore } from '@/store/modules/user'
+// 路由跳转
 import { useRouter } from 'vue-router'
 
 const { push } = useRouter()
 
 const userStore = useUserStore()
-
 const lockStore = useLockStore()
 
-const getIsLock = computed(() => lockStore.getLockInfo?.isLock ?? false)
+const getIsLock = computed(() => lockStore.getLockInfo?.isLock ?? false) // 当前是否锁屏
 
 const { getPrefixCls } = useDesign()
-
 const prefixCls = getPrefixCls('user-info')
 
 const { t } = useI18n()
 
+// loginOut：退出登录（显示确认对话框）
 const loginOut = () => {
   userStore.logoutConfirm()
 }
 
-const dialogVisible = ref<boolean>(false)
+const dialogVisible = ref<boolean>(false) // 锁屏对话框是否可见
 
-// 锁定屏幕
 const lockScreen = () => {
-  dialogVisible.value = true
+  dialogVisible.value = true // 打开锁屏对话框
 }
 
 const toDocument = () => {
-  window.open('https://element-plus-admin-doc.cn/')
+  window.open('https://element-plus-admin-doc.cn/') // 打开文档
 }
 
 const toPage = (path: string) => {
-  push(path)
+  push(path) // 路由跳转到指定页面
 }
 </script>
 

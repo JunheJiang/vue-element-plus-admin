@@ -1,11 +1,13 @@
+// ============================================================
+// Form 组件类型定义
+// 定义整个 schema 驱动表单的类型系统
+// ============================================================
+
+// Element Plus 相关组件属性类型
 import {
   AutocompleteProps,
   InputNumberProps,
-  CascaderProps,
-  CascaderNode,
-  CascaderValue,
   SwitchProps,
-  ComponentSize,
   InputProps,
   RateProps,
   ColorPickerProps,
@@ -25,42 +27,53 @@ import { JsonEditorProps } from '@/components/JsonEditor'
 import { IAgreeProps } from '@/components/IAgree'
 import { CSSProperties } from 'vue'
 
+/**
+ * 占位文本模型
+ * 用于自动设置表单组件的 placeholder 属性
+ * 支持单占位（placeholder）和范围占位（start/end + 分隔符）
+ */
 export interface PlaceholderModel {
-  placeholder?: string
-  startPlaceholder?: string
-  endPlaceholder?: string
-  rangeSeparator?: string
+  placeholder?: string // 普通组件的占位文本
+  startPlaceholder?: string // 范围选择器的起始占位
+  endPlaceholder?: string // 范围选择器的结束占位
+  rangeSeparator?: string // 范围分隔符，如 '-'
 }
 
+/**
+ * 组件名称枚举
+ * 定义所有支持的 Form 表单组件类型
+ * 每个枚举值对应 componentMap 中的一个组件
+ */
 export enum ComponentNameEnum {
-  RADIO_GROUP = 'RadioGroup',
-  RADIO_BUTTON = 'RadioButton',
-  CHECKBOX_GROUP = 'CheckboxGroup',
-  CHECKBOX_BUTTON = 'CheckboxButton',
-  INPUT = 'Input',
-  AUTOCOMPLETE = 'Autocomplete',
-  INPUT_NUMBER = 'InputNumber',
-  SELECT = 'Select',
-  CASCADER = 'Cascader',
-  SWITCH = 'Switch',
-  SLIDER = 'Slider',
-  TIME_PICKER = 'TimePicker',
-  DATE_PICKER = 'DatePicker',
-  RATE = 'Rate',
-  COLOR_PICKER = 'ColorPicker',
-  TRANSFER = 'Transfer',
-  DIVIDER = 'Divider',
-  TIME_SELECT = 'TimeSelect',
-  SELECT_V2 = 'SelectV2',
-  INPUT_PASSWORD = 'InputPassword',
-  EDITOR = 'Editor',
-  TREE_SELECT = 'TreeSelect',
-  UPLOAD = 'Upload',
-  JSON_EDITOR = 'JsonEditor',
-  ICON_PICKER = 'IconPicker',
-  I_AGREE = 'IAgree'
+  RADIO_GROUP = 'RadioGroup', // 单选框组
+  RADIO_BUTTON = 'RadioButton', // 单选框按钮组
+  CHECKBOX_GROUP = 'CheckboxGroup', // 复选框组
+  CHECKBOX_BUTTON = 'CheckboxButton', // 复选框按钮组
+  INPUT = 'Input', // 文本输入框
+  AUTOCOMPLETE = 'Autocomplete', // 自动补全
+  INPUT_NUMBER = 'InputNumber', // 数字输入框
+  SELECT = 'Select', // 选择器
+  CASCADER = 'Cascader', // 级联选择器
+  SWITCH = 'Switch', // 开关
+  SLIDER = 'Slider', // 滑块
+  TIME_PICKER = 'TimePicker', // 时间选择器
+  DATE_PICKER = 'DatePicker', // 日期选择器
+  RATE = 'Rate', // 评分
+  COLOR_PICKER = 'ColorPicker', // 颜色选择器
+  TRANSFER = 'Transfer', // 穿梭框
+  DIVIDER = 'Divider', // 分割线（用于表单分组）
+  TIME_SELECT = 'TimeSelect', // 时间选择（固定选项）
+  SELECT_V2 = 'SelectV2', // 虚拟列表选择器（大数据量）
+  INPUT_PASSWORD = 'InputPassword', // 密码输入框（含强度检测）
+  EDITOR = 'Editor', // 富文本编辑器
+  TREE_SELECT = 'TreeSelect', // 树形选择器
+  UPLOAD = 'Upload', // 文件上传
+  JSON_EDITOR = 'JsonEditor', // JSON 编辑器
+  ICON_PICKER = 'IconPicker', // 图标选择器
+  I_AGREE = 'IAgree' // 协议勾选
 }
 
+// 将枚举值转换为驼峰命名（如 INPUT_PASSWORD -> InputPassword）
 type CamelCaseComponentName = keyof typeof ComponentNameEnum extends infer K
   ? K extends string
     ? K extends `${infer A}_${infer B}`
@@ -69,16 +82,25 @@ type CamelCaseComponentName = keyof typeof ComponentNameEnum extends infer K
     : never
   : never
 
+// 组件的字符串名称类型
 export type ComponentName = CamelCaseComponentName
 
+// ============================================================
+// 各表单组件的 prop 接口定义
+// 每个接口定义了对应组件支持的 props、events、slots 等
+// ============================================================
+
+/** 密码输入框属性 */
 export interface InputPasswordComponentProps {
-  strength?: boolean
+  strength?: boolean // 是否显示密码强度检测
   style?: CSSProperties
 }
 
+/** 文本输入框属性（扩展 Element Plus 的 InputProps） */
 export interface InputComponentProps extends Partial<InputProps> {
-  rows?: number
+  rows?: number // textarea 行数
   on?: {
+    // 事件监听（内部转换为 JSX 格式）
     blur?: (event: FocusEvent) => void
     focus?: (event: FocusEvent) => void
     change?: (value: string | number) => void
@@ -86,524 +108,329 @@ export interface InputComponentProps extends Partial<InputProps> {
     input?: (value: string | number) => void
   }
   slots?: {
-    prefix?: (...args: any[]) => JSX.Element | null
-    suffix?: (...args: any[]) => JSX.Element | null
-    prepend?: (...args: any[]) => JSX.Element | null
-    append?: (...args: any[]) => JSX.Element | null
+    // 插槽配置
+    prefix?: (...args: any[]) => JSX.Element | null // 前置图标
+    suffix?: (...args: any[]) => JSX.Element | null // 后置图标
+    prepend?: (...args: any[]) => JSX.Element | null // 前置内容
+    append?: (...args: any[]) => JSX.Element | null // 后置内容
   }
   style?: CSSProperties
 }
 
+/** 自动补全组件属性 */
 export interface AutocompleteComponentProps extends Partial<AutocompleteProps> {
-  on?: {
-    select?: (item: any) => void
-    change?: (value: string | number) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    prefix?: (...args: any[]) => JSX.Element | null
-    suffix?: (...args: any[]) => JSX.Element | null
-    prepend?: (...args: any[]) => JSX.Element | null
-    append?: (...args: any[]) => JSX.Element | null
-  }
+  on?: { select?: (item: any) => void; change?: (value: string | number) => void }
+  slots?: { default?; prefix?; suffix?; prepend?; append? }
   style?: CSSProperties
 }
 
+/** 数字输入框属性 */
 export interface InputNumberComponentProps extends Partial<InputNumberProps> {
-  on?: {
-    change?: (currentValue: number | undefined, oldValue: number | undefined) => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-  }
+  on?: { change?; blur?; focus? }
   style?: CSSProperties
 }
 
+/** 选择器选项类型 */
 export interface SelectOption {
-  label?: string
-  disabled?: boolean
-  value?: any
-  key?: string | number
-  options?: SelectOption[]
+  label?: string // 显示文本
+  disabled?: boolean // 是否禁用
+  value?: any // 选项值
+  key?: string | number // 唯一键
+  options?: SelectOption[] // 子选项（分组）
   [key: string]: any
 }
 
+/** 选择器属性（扩展 Element Plus 的 ISelectProps） */
 export interface SelectComponentProps extends Omit<Partial<ISelectProps>, 'options'> {
-  /**
-   * 数据源的字段别名
-   */
-  props?: {
-    key?: string
-    value?: string
-    label?: string
-    children?: string
-  }
-  on?: {
-    change?: (value: string | number | boolean | object) => void
-    visibleChange?: (visible: boolean) => void
-    removeTag?: (tag: any) => void
-    clear?: () => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-  }
-  slots?: {
-    default?: (options: SelectOption[]) => JSX.Element[] | null
-    optionGroupDefault?: (item: SelectOption) => JSX.Element
-    optionDefault?: (option: SelectOption) => JSX.Element | null
-    prefix?: (...args: any[]) => JSX.Element | null
-    empty?: (...args: any[]) => JSX.Element | null
-  }
+  props?: { key?; value?; label?; children? } // 数据字段别名映射
+  on?: { change?; visibleChange?; removeTag?; clear?; blur?; focus? }
+  slots?: { default?; optionGroupDefault?; optionDefault?; prefix?; empty? }
   options?: SelectOption[]
   style?: CSSProperties
 }
 
+/** 虚拟列表选择器属性 */
 export interface SelectV2ComponentProps {
-  multiple?: boolean
-  disabled?: boolean
-  valueKey?: string
-  size?: ComponentSize
-  clearable?: boolean
-  clearIcon?: string | JSX.Element | null
-  collapseTags?: boolean
-  multipleLimit?: number
-  name?: string
-  effect?: string
-  autocomplete?: string
-  placeholder?: string
-  filterable?: boolean
-  allowCreate?: boolean
-  reserveKeyword?: boolean
-  noDataText?: string
-  popperClass?: string
-  teleported?: boolean
-  persistent?: boolean
-  popperOptions?: any
-  automaticDropdown?: boolean
-  height?: number
-  scrollbarAlwaysOn?: boolean
-  remote?: boolean
-  remoteMethod?: (query: string) => void
-  validateEvent?: boolean
-  placement?: AutocompleteProps['placement']
-  collapseTagsTooltip?: boolean
-  on?: {
-    change?: (value: string | number | boolean | object) => void
-    visibleChange?: (visible: boolean) => void
-    removeTag?: (tag: any) => void
-    clear?: () => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-  }
-  options?: SelectOption[]
-  slots?: {
-    default?: (option: SelectOption) => JSX.Element | null
-  }
-  style?: CSSProperties
-}
-
-export interface CascaderComponentProps {
-  options?: Record<string, unknown>[]
-  props?: CascaderProps
-  size?: ComponentSize
-  placeholder?: string
-  disabled?: boolean
-  clearable?: boolean
-  showAllLevels?: boolean
-  collapseTags?: boolean
-  collapseTagsTooltip?: boolean
-  separator?: string
-  filterable?: boolean
-  filterMethod?: (node: CascaderNode, keyword: string) => boolean
-  debounce?: number
-  beforeFilter?: (value: string) => boolean
-  popperClass?: string
-  teleported?: boolean
-  tagType?: ElementPlusInfoType
-  validateEvent?: boolean
-  on?: {
-    change?: (value: CascaderValue) => void
-    expandChange?: (value: CascaderValue) => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-    visibleChange?: (value: boolean) => void
-    removeTag?: (value: CascaderNode['valueByOption']) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    empty?: (...args: any[]) => JSX.Element | null
-  }
-  style?: CSSProperties
-}
-
-export interface SwitchComponentProps extends Partial<SwitchProps> {
-  on?: {
-    change?: (value: boolean | string | number) => void
-  }
-  style?: CSSProperties
-}
-
-export interface RateComponentProps extends Partial<RateProps> {
-  on?: {
-    change?: (value: number) => void
-  }
-  style?: CSSProperties
-}
-
-export interface ColorPickerComponentProps extends Partial<ColorPickerProps> {
-  on?: {
-    change?: (value: string) => void
-    activeChange?: (value: string) => void
-  }
-  style?: CSSProperties
-}
-
-export interface TransferComponentProps extends Partial<TransferProps> {
-  on?: {
-    change?: (
-      value: number | string,
-      direction: 'left' | 'right',
-      movedKeys: string[] | number[]
-    ) => void
-    leftCheckChange?: (value: any[]) => void
-    rightCheckChange?: (value: any[]) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    leftFooter?: (...args: any[]) => JSX.Element | null
-    rightFooter?: (...args: any[]) => JSX.Element | null
-  }
-  style?: CSSProperties
-}
-
-export interface RadioOption {
-  label?: string
-  value?: string | number | boolean
-  disabled?: boolean
-  border?: boolean
-  size?: ComponentSize
-  name?: string
+  multiple?
+  disabled?
+  valueKey?
+  size?
+  clearable?
+  collapseTags?
+  multipleLimit?
+  filterable?
+  placement?
+  remote?
+  remoteMethod?
+  options?
+  slots?
+  style?
   [key: string]: any
 }
+
+/** 级联选择器属性 */
+export interface CascaderComponentProps {
+  options?
+  props?
+  size?
+  placeholder?
+  disabled?
+  clearable?
+  filterable?
+  filterMethod?
+  popperClass?
+  tagType?
+  on?
+  slots?
+  style?
+  [key: string]: any
+}
+
+/** 开关属性 */
+export interface SwitchComponentProps extends Partial<SwitchProps> {
+  on?: { change?: (value: boolean | string | number) => void }
+  style?: CSSProperties
+}
+
+/** 评分属性 */
+export interface RateComponentProps extends Partial<RateProps> {
+  on?: { change?: (value: number) => void }
+  style?: CSSProperties
+}
+
+/** 颜色选择器属性 */
+export interface ColorPickerComponentProps extends Partial<ColorPickerProps> {
+  on?: { change?; activeChange? }
+  style?: CSSProperties
+}
+
+/** 穿梭框属性 */
+export interface TransferComponentProps extends Partial<TransferProps> {
+  on?: { change?; leftCheckChange?; rightCheckChange? }
+  slots?: { default?; leftFooter?; rightFooter? }
+  style?: CSSProperties
+}
+
+/** 单选项 */
+export interface RadioOption {
+  label?
+  value?
+  disabled?
+  border?
+  size?
+  name?
+  [key: string]: any
+}
+
+/** 单选框组属性 */
 export interface RadioGroupComponentProps extends Partial<RadioGroupProps> {
   options?: RadioOption[]
-  /**
-   * 数据源的字段别名
-   */
-  props?: {
-    label?: string
-    value?: string
-    disabled?: string
-  }
-  on?: {
-    change?: (value: string | number | boolean) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element[] | null
-  }
+  props?: { label?; value?; disabled? } // 字段别名
+  on?: { change? }
+  slots?: { default? }
   style?: CSSProperties
 }
 
+/** 单选框按钮组属性 */
 export interface RadioButtonComponentProps extends Partial<RadioButtonProps> {
   options?: RadioOption[]
-  /**
-   * 数据源的字段别名
-   */
-  props?: {
-    label?: string
-    value?: string
-    disabled?: string
-  }
-  on?: {
-    change?: (value: string | number | boolean) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element[] | null
-  }
+  props?: { label?; value?; disabled? }
+  on?: { change? }
+  slots?: { default? }
   style?: CSSProperties
 }
 
+/** 复选框选项 */
 export interface CheckboxOption {
-  label?: string
-  value?: string | number | boolean
-  disabled?: boolean
-  trueLabel?: string | number
-  falseLabel?: string | number
-  border?: boolean
-  size?: ComponentSize
-  name?: string
-  checked?: boolean
-  indeterminate?: boolean
-  validateEvent?: boolean
-  tabindex?: number | string
-  id?: string
-  controls?: boolean
+  label?
+  value?
+  disabled?
+  trueLabel?
+  falseLabel?
+  border?
+  size?
+  name?
+  checked?
+  indeterminate?
   [key: string]: any
 }
 
+/** 复选框组属性 */
 export interface CheckboxGroupComponentProps extends Partial<CheckboxGroupProps> {
   options?: CheckboxOption[]
-  /**
-   * 数据源的字段别名
-   */
-  props?: {
-    label?: string
-    value?: string
-    disabled?: string
-  }
-  on?: {
-    change?: (value: string | number | boolean) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element[] | null
-  }
+  props?: { label?; value?; disabled? }
+  on?: { change? }
+  slots?: { default? }
   style?: CSSProperties
 }
 
+/** 分割线属性 */
 export interface DividerComponentProps extends Partial<DividerProps> {
-  on?: {
-    change?: (value: number) => void
-    input?: (value: number) => void
-  }
+  on?: { change?; input? }
   style?: CSSProperties
 }
 
+/** 日期选择器属性 */
 export interface DatePickerComponentProps extends Partial<DatePickerProps> {
-  on?: {
-    change?: (value: string | Date | number | string[]) => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-    calendarChange?: (val: [Date, Date]) => void
-    panelChange?: (date, mode, view) => void
-    visibleChange?: (visibility: boolean) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    rangeSeparator?: (...args: any[]) => JSX.Element | null
-  }
+  on?: { change?; blur?; focus?; calendarChange?; panelChange?; visibleChange? }
+  slots?: { default?; rangeSeparator? }
   style?: CSSProperties
 }
 
+/** 日期时间选择器属性 */
 export interface DateTimePickerComponentProps {
-  readonly?: boolean
-  disabled?: boolean
-  editable?: boolean
-  clearable?: boolean
-  size?: ComponentSize
-  placeholder?: string
-  startPlaceholder?: string
-  endPlaceholder?: string
-  timeArrowControl?: boolean
-  type?: 'year' | 'month' | 'date' | 'datetime' | 'datetimerange' | 'daterange' | 'week'
-  format?: string
-  popperClass?: string
-  rangeSeparator?: string
-  defaultValue?: Date | [Date, Date]
-  defaultTime?: Date | [Date, Date]
-  valueFormat?: string
-  id?: string
-  name?: string
-  unlinkPanels?: boolean
-  prefixIcon?: string | JSX.Element
-  clearIcon?: string | JSX.Element
-  shortcuts?: Array<{ text: string; value: Date | Function }>
-  disabledDate?: (date: Date) => boolean
-  cellClassName?: string | ((date: Date) => string | undefined)
-  teleported?: boolean
-  on?: {
-    change?: (value: string | Date | number | string[]) => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-    calendarChange?: (val: [Date, Date]) => void
-    visibleChange?: (visibility: boolean) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    rangeSeparator?: (...args: any[]) => JSX.Element | null
-  }
-  style?: CSSProperties
+  readonly?
+  disabled?
+  editable?
+  clearable?
+  size?
+  placeholder?
+  startPlaceholder?
+  endPlaceholder?
+  type?
+  format?
+  popperClass?
+  rangeSeparator?
+  shortcuts?
+  disabledDate?
+  teleported?
+  on?
+  slots?
+  style?
+  [key: string]: any
 }
 
+/** 时间选择器属性 */
 export interface TimePickerComponentProps {
-  readonly?: boolean
-  disabled?: boolean
-  editable?: boolean
-  clearable?: boolean
-  size?: ComponentSize
-  placeholder?: string
-  startPlaceholder?: string
-  endPlaceholder?: string
-  isRange?: boolean
-  arrowControl?: boolean
-  popperClass?: string
-  rangeSeparator?: string
-  format?: string
-  defaultValue?: Date | [Date, Date]
-  id?: string
-  name?: string
-  label?: string
-  prefixIcon?: string | JSX.Element
-  clearIcon?: string | JSX.Element
-  disabledHours?: (role: string, comparingDate?: any) => number[]
-  disabledMinutes?: (hour: number, role: string, comparingDate?: any) => number[]
-  disabledSeconds?: (hour: number, minute: number, role: string, comparingDate?: any) => number[]
-  teleported?: boolean
-  tabindex?: number | string
-  on?: {
-    change: (
-      val: number | string | Date | [number, number] | [string, string] | [Date, Date]
-    ) => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-    visibleChange?: (visibility: boolean) => void
-  }
-  style?: CSSProperties
+  readonly?
+  disabled?
+  clearable?
+  size?
+  placeholder?
+  isRange?
+  format?
+  teleported?
+  on?
+  slots?
+  style?
+  [key: string]: any
 }
 
+/** 时间选择（固定选项）属性 */
 export interface TimeSelectComponentProps {
-  disabled?: boolean
-  editable?: boolean
-  clearable?: boolean
-  size?: ComponentSize
-  placeholder?: string
-  name?: string
-  effect?: string
-  prefixIcon?: string | JSX.Element
-  clearIcon?: string | JSX.Element
-  start?: string
-  end?: string
-  step?: string
-  minTime?: string
-  maxTime?: string
-  format?: string
-  on?: {
-    change?: (val: string) => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-  }
-  style?: CSSProperties
+  disabled?
+  editable?
+  clearable?
+  size?
+  placeholder?
+  start?
+  end?
+  step?
+  minTime?
+  maxTime?
+  format?
+  on?
+  style?
+  [key: string]: any
 }
 
+/** 富文本编辑器属性 */
 export interface EditorComponentProps {
-  editorConfig?: IEditorConfig
+  editorConfig?: IEditorConfig // wangeditor 配置
   style?: CSSProperties
 }
 
+/** 栅格列属性（ElCol） */
 export interface ColProps {
-  span?: number
-  xs?: number
-  sm?: number
-  md?: number
-  lg?: number
-  xl?: number
-  tag?: string
+  span?: number // 占用的列数（共 24 列）
+  xs?: number // <768px
+  sm?: number // >=768px
+  md?: number // >=992px
+  lg?: number // >=1200px
+  xl?: number // >=1920px
+  tag?: string // 自定义元素标签
 }
 
+/** 修改表单项属性的配置接口 */
 export interface FormSetProps {
-  field: string
-  path: string
-  value: any
+  field: string // 要修改的表单字段名
+  path: string // 属性路径，如 'componentProps.placeholder'
+  value: any // 新值
 }
 
+/** 表单项（ElFormItem）属性 */
 export interface FormItemProps extends Partial<ElFormItemProps> {
   style?: CSSProperties
   slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    label?: (...args: any[]) => JSX.Element | null
-    error?: (...args: any[]) => JSX.Element | null
+    default?: (...args: any[]) => JSX.Element | null // 内容插槽
+    label?: (...args: any[]) => JSX.Element | null // 标签插槽
+    error?: (...args: any[]) => JSX.Element | null // 错误提示插槽
   }
 }
 
+/** 上传组件属性 */
 export interface UploadComponentProps extends Partial<UploadProps> {
-  slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    trigger?: (...args: any[]) => JSX.Element | null
-    tip?: (...args: any[]) => JSX.Element | null
-    file?: (...args: any[]) => JSX.Element | null
-  }
+  slots?: { default?; trigger?; tip?; file? }
   style?: CSSProperties
 }
 
+/** 树形选择器属性 */
 export interface TreeSelectComponentProps
   extends Omit<Partial<SelectComponentProps>, 'props' | 'on' | 'slots'> {
-  data?: any[]
-  emptyText?: string
-  nodeKey?: string
-  props?: {
-    children?: string
-    label?: string | ((...args: any[]) => string)
-    disabled?: string | ((...args: any[]) => string)
-    isLeaf?: string | ((...args: any[]) => string)
-    class?: string | ((...args: any[]) => string)
-  }
-  renderAfterExpand?: boolean
-  load?: (...args: any[]) => Promise<any>
-  renderContent?: (...args: any[]) => JSX.Element | null
-  highlightCurrent?: boolean
-  defaultExpandAll?: boolean
-  expandOnClickNode?: boolean
-  checkOnClickNode?: boolean
-  autoExpandParent?: boolean
-  defaultExpandedKeys?: any[]
-  showCheckbox?: boolean
-  checkStrictly?: boolean
-  defaultCheckedKeys?: any[]
-  currentNodeKey?: string | number
-  filterNodeMethod?: (...args: any[]) => boolean
-  accordion?: boolean
-  indent?: number
-  icon?: string | ((...args: any[]) => JSX.Element | null)
-  lazy?: boolean
-  draggable?: boolean
-  allowDrag?: (...args: any[]) => boolean
-  allowDrop?: (...args: any[]) => boolean
-  on?: {
-    change?: (value: string | number | boolean | object) => void
-    visibleChange?: (visible: boolean) => void
-    removeTag?: (tag: any) => void
-    clear?: () => void
-    blur?: (event: FocusEvent) => void
-    focus?: (event: FocusEvent) => void
-    nodeClick?: (...args: any[]) => void
-    nodeContextMenu?: (...args: any[]) => void
-    checkChange?: (...args: any[]) => void
-    check?: (...args: any[]) => void
-    currentChange?: (...args: any[]) => void
-    nodeExpand?: (...args: any[]) => void
-    nodeCollapse?: (...args: any[]) => void
-    nodeDragStart?: (...args: any[]) => void
-    nodeDragEnter?: (...args: any[]) => void
-    nodeDragLeave?: (...args: any[]) => void
-    nodeDragOver?: (...args: any[]) => void
-    nodeDragEnd?: (...args: any[]) => void
-    nodeDrop?: (...args: any[]) => void
-  }
-  slots?: {
-    default?: (...args: any[]) => JSX.Element | null
-    optionGroupDefault?: (item: SelectOption) => JSX.Element
-    optionDefault?: (option: SelectOption) => JSX.Element | null
-    prefix?: (...args: any[]) => JSX.Element | null
-    empty?: (...args: any[]) => JSX.Element | null
-  }
-  style?: CSSProperties
+  data?
+  emptyText?
+  nodeKey?
+  props?
+  renderAfterExpand?
+  load?
+  renderContent?
+  highlightCurrent?
+  defaultExpandAll?
+  expandOnClickNode?
+  checkOnClickNode?
+  autoExpandParent?
+  showCheckbox?
+  checkStrictly?
+  defaultCheckedKeys?
+  currentNodeKey?
+  filterNodeMethod?
+  accordion?
+  indent?
+  icon?
+  lazy?
+  draggable?
+  on?
+  slots?
+  style?
+  [key: string]: any
 }
 
+// ============================================================
+// FormSchema — 表单配置的核心接口
+// 每个表单项由 FormSchema 定义
+// ============================================================
 export interface FormSchema {
   /**
-   * 唯一标识
+   * 字段名（唯一标识）
+   * 对应 formModel 中的 key
+   * 支持深层路径如 'user.address.city'
    */
   field: string
 
   /**
-   * 标题
+   * 标签文本
    */
   label?: string
 
   /**
-   * col组件属性
+   * ElCol 栅格属性（控制表单项宽度和响应式）
    */
   colProps?: ColProps
 
   /**
-   * 表单组件属性，具体可以查看element-plus文档
+   * 表单组件属性
+   * 具体属性参考对应组件的接口定义
+   * 如 Input 组件参考 InputComponentProps
    */
   componentProps?:
     | InputComponentProps
@@ -627,15 +454,17 @@ export interface FormSchema {
     | UploadComponentProps
     | JsonEditorProps
     | IAgreeProps
-    | any
+    | any // 允许扩展
 
   /**
-   * formItem组件属性，具体可以查看element-plus文档
+   * form-item 属性
+   * 如 label-width、rules、class 等
    */
   formItemProps?: FormItemProps
 
   /**
    * 渲染的组件名称
+   * 如 'Input', 'Select', 'DatePicker' 等
    */
   component?: ComponentName
 
@@ -645,26 +474,34 @@ export interface FormSchema {
   value?: any
 
   /**
-   * 是否隐藏，如果为true，会连同值一同删除，类似v-if
+   * 是否删除（类似 v-if）
+   * 为 true 时彻底从 formModel 中移除该字段
    */
   remove?: boolean
 
   /**
-   * 样式隐藏，不会把值一同删掉，类似v-show
+   * 样式隐藏（类似 v-show）
+   * 组件依然存在，只是不可见
    */
   hidden?: boolean
 
   /**
-   * @returns 远程加载下拉项
+   * @returns 远程加载选项数据的函数
+   * 常用于异步获取 Select 的下拉选项
    */
   optionApi?: any
 }
 
+/**
+ * Form 组件属性接口
+ * 继承 Element Plus 的 ElFormProps
+ * 扩展 schema 驱动表单需要的自定义属性
+ */
 export interface FormProps extends Partial<ElFormProps> {
-  schema?: FormSchema[]
-  isCol?: boolean
-  model?: Recordable
-  autoSetPlaceholder?: boolean
-  isCustom?: boolean
-  [key: string]: any
+  schema?: FormSchema[] // 表单结构配置
+  isCol?: boolean // 是否使用栅格布局
+  model?: Recordable // 表单数据
+  autoSetPlaceholder?: boolean // 是否自动设置 placeholder
+  isCustom?: boolean // 是否自定义内容
+  [key: string]: any // 允许其他属性透传
 }

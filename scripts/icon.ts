@@ -5,11 +5,11 @@ import chalk from 'chalk'
 import pkg from '../package.json'
 import { ICON_PREFIX } from '../src/constants'
 
-interface Icon {
-  name: string
-  prefix: string
-  icons: string[]
-}
+// interface Icon {
+//   name: string
+//   prefix: string
+//   icons: string[]
+// }
 
 async function generateIcon() {
   const dir = path.resolve(process.cwd(), 'node_modules/@iconify/json')
@@ -71,3 +71,20 @@ async function generateIcon() {
 }
 
 generateIcon()
+//用于生成 IconPicker 组件 的图标数据源。
+//
+//   工作原理：
+//
+//   1. 从 node_modules/@iconify/json（Iconify 图标库）读取所有图标集合列表
+//   2. 命令行交互让你选择一个图标集（如 Material Design Icons、FontAwesome 等）
+//   3. 把选中的图标集解析成列表，写入 src/components/IconPicker/src/data/ 目录
+//
+//   生成的示例文件： src/components/IconPicker/src/data/icons.ic.json.ts
+//
+//   触发方式：
+//
+//   pnpm icon
+//
+//   为什么需要它：
+//
+//   IconPicker 组件（图标选择器）需要预先知道有哪些图标可供选择。如果图标数据文件不存在或过期，IconPicker 里就看不到图标列表。当你想增加新的图标库到选择器时，跑 pnpm icon 重新生成即可。

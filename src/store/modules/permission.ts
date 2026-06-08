@@ -1,3 +1,5 @@
+// permission.ts — 权限/路由 Store
+// 三种模式: server(后端) / frontEnd(前端过滤) / static(全量)
 import { defineStore } from 'pinia'
 import { asyncRouterMap, constantRouterMap } from '@/router'
 import {
@@ -16,12 +18,14 @@ export interface PermissionState {
 }
 
 export const usePermissionStore = defineStore('permission', {
+  // ── state ──
   state: (): PermissionState => ({
     routers: [],
     addRouters: [],
     isAddRouters: false,
     menuTabRouters: []
   }),
+  // ── getters ──
   getters: {
     getRouters(): AppRouteRecordRaw[] {
       return this.routers
@@ -36,6 +40,7 @@ export const usePermissionStore = defineStore('permission', {
       return this.menuTabRouters
     }
   },
+  // ── actions ──
   actions: {
     generateRoutes(
       type: 'server' | 'frontEnd' | 'static',
@@ -77,6 +82,7 @@ export const usePermissionStore = defineStore('permission', {
       this.menuTabRouters = routers
     }
   },
+  // persist: 只持久化路由表，不持久化 isAddRouters
   persist: [
     {
       pick: ['routers'],

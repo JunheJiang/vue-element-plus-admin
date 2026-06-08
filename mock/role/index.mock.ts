@@ -72,6 +72,37 @@ const adminList = [
     ]
   },
   {
+    path: '/lifecycle-demo',
+    component: '#',
+    redirect: '/lifecycle-demo/index',
+    name: 'LifecycleDemo',
+    meta: {
+      title: 'router.lifecycleDemo',
+      icon: 'vi-ic:baseline-cycle',
+      alwaysShow: true
+    },
+    children: [
+      {
+        path: 'index',
+        component: 'views/LifecycleDemo/LifecycleDemo',
+        name: 'LifecycleDemoIndex',
+        meta: {
+          title: 'router.vueLifecycle',
+          icon: 'vi-ic:baseline-cycle'
+        }
+      },
+      {
+        path: 'react',
+        component: 'views/LifecycleDemo/ReactLifecycle',
+        name: 'ReactLifecycle',
+        meta: {
+          title: 'router.reactLifecycle',
+          icon: 'vi-ri:reactjs-fill'
+        }
+      }
+    ]
+  },
+  {
     path: '/components',
     component: '#',
     redirect: '/components/form/default-form',
@@ -750,6 +781,9 @@ const testList: string[] = [
   '/authorization/user',
   '/authorization/role',
   '/authorization/menu',
+  '/lifecycle-demo',
+  '/lifecycle-demo/index',
+  '/lifecycle-demo/react',
   '/error',
   '/error/404-demo',
   '/error/403-demo',

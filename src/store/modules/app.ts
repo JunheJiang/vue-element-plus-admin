@@ -1,3 +1,6 @@
+// app.ts — 全局配置 Store (Pinia)
+// 管理: 布局/主题/尺寸/深色模式/功能开关
+// 类比后端: Redis + Service 层的全局配置服务
 import { defineStore } from 'pinia'
 import { store } from '../index'
 import { setCssVar, humpToUnderline } from '@/utils'
@@ -7,6 +10,7 @@ import { useCssVar } from '@vueuse/core'
 import { unref } from 'vue'
 import { useDark } from '@vueuse/core'
 
+// AppState: 所有配置项的类型定义
 interface AppState {
   breadcrumb: boolean
   breadcrumbIcon: boolean
@@ -36,6 +40,7 @@ interface AppState {
 }
 
 export const useAppStore = defineStore('app', {
+  // ── state: 初始数据 ──
   state: (): AppState => {
     return {
       sizeMap: ['default', 'large', 'small'],
@@ -95,6 +100,7 @@ export const useAppStore = defineStore('app', {
       }
     }
   },
+  // ── getters: 计算属性（只读查询） ──
   getters: {
     getBreadcrumb(): boolean {
       return this.breadcrumb
@@ -172,6 +178,7 @@ export const useAppStore = defineStore('app', {
       return this.footer
     }
   },
+  // ── actions: 业务方法 ──
   actions: {
     setBreadcrumb(breadcrumb: boolean) {
       this.breadcrumb = breadcrumb
@@ -332,9 +339,12 @@ export const useAppStore = defineStore('app', {
       newTitle !== this.getTitle && this.setTitle(newTitle)
     }
   },
+  // persist: true — 自动同步到 localStorage
   persist: true
 })
 
+// useAppStoreWithOut — 在组件外部（router/axios）访问 store
+// 原理: 直接传入已创建的 store 实例，跳过 Vue 依赖注入
 export const useAppStoreWithOut = () => {
   return useAppStore(store)
 }

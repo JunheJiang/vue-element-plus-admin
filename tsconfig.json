@@ -1,37 +1,121 @@
+// ============================================================
+// tsconfig.json — TypeScript 编译器配置
+// 告诉 tsc (TypeScript Compiler) 如何编译 .ts 文件
+// 类比后端: Maven 的 compiler plugin 配置 / javac 参数
+//
+// 注意: tsconfig.json 支持 // 和 /* */ 注释 (JSONC 格式)
+// 虽然文件名是 .json, 但 TypeScript 使用宽松的 JSON 解析器
+// ============================================================
 {
   "compilerOptions": {
+    // target: 编译输出的 JS 版本
+    // esnext = 使用最新的 ECMAScript 特性
+    // 在 vite 项目中, 编译由 esbuild/swc 处理, tsc 只做类型检查
     "target": "esnext",
+
+    // useDefineForClassFields: 使用 ES2022 的 class field 语法
+    // 影响 class { x = 1 } 的编译方式
     "useDefineForClassFields": true,
+
+    // module: 生成的模块化标准
+    // esnext = 保留 ES Module (import/export) 不动
     "module": "esnext",
+
+    // moduleResolution: 模块解析策略
+    // node = 按 Node.js 方式查找: 找 node_modules, 找 index.ts
+    // 还会查找 .ts, .tsx, .d.ts 文件
+    // 类比 Maven 的依赖坐标解析策略
     "moduleResolution": "node",
+
+    // strict: 启用所有严格类型检查 (TS 的核心价值所在)
+    // 相当于开启: noImplicitAny + strictNullChecks + strictFunctionTypes 等
+    // 类比 Java 的编译时类型检查 - 最严格的级别
     "strict": true,
+
+    // jsx: JSX 语法如何处理
+    // preserve = 保留 JSX 不动, 由后续工具 (vite/esbuild) 处理
     "jsx": "preserve",
+
+    // sourceMap: 生成 .map 文件, 方便调试时映射回 TS 源码
+    // 浏览器 DevTools 中可以直接调试 TS 而非编译后的 JS
     "sourceMap": true,
+
+    // resolveJsonModule: 允许 import xx from './data.json'
     "resolveJsonModule": true,
+
+    // esModuleInterop: ES Module 与 CommonJS 互操作
+    // 允许 import React from 'react' (而不是 import * as React)
+    // 避免 CJS vs ESM 的兼容性问题
     "esModuleInterop": true,
+
+    // jsxImportSource: JSX 运行时来源 (Vue JSX 需要)
     "jsxImportSource": "vue",
+
+    // lib: 编译时包含的类型定义
+    // esnext: ES 最新 API (Promise.allSettled, flatMap 等)
+    // dom: 浏览器 API (document, window, HTMLElement 等)
     "lib": ["esnext", "dom"],
+
+    // baseUrl: 模块解析的基准目录 (用于非相对路径导入)
     "baseUrl": "./",
+
+    // allowJs: 允许编译 .js 文件 (混合 JS/TS 项目)
     "allowJs": true,
+
+    // forceConsistentCasingInFileNames: 文件名大小写敏感
+    // 防止: import from './User' 但文件实际是 './user.ts'
     "forceConsistentCasingInFileNames": true,
+
+    // allowSyntheticDefaultImports: 允许默认导入没有 default 导出的模块
+    // 结合 esModuleInterop 使用
     "allowSyntheticDefaultImports": true,
+
+    // strictFunctionTypes: 函数类型参数逆变检查, 设为 false 放宽检查
     "strictFunctionTypes": false,
+
+    // noUnusedLocals: 未使用的局部变量报错
     "noUnusedLocals": true,
+    // noUnusedParameters: 未使用的函数参数报错
     "noUnusedParameters": true,
+
+    // experimentalDecorators: 启用装饰器语法 @xxx
+    // 部分库 (如 vue-class-component) 还在使用
     "experimentalDecorators": true,
+
+    // noImplicitAny: 不强制显式 any, 允许隐式 any
+    // 设为 false 让迁移更平滑
     "noImplicitAny": false,
+
+    // skipLibCheck: 跳过 .d.ts 声明文件的类型检查
+    // 大幅提升编译速度, 因为第三方库的类型定义可能不完美
     "skipLibCheck": true,
+
+    // ★★★ paths: 路径别名映射
+    // "@/*" → "src/*" 使得 import xx from '@/xxx' 映射到 src/xxx
+    // 配置后还需在 vite.config.ts 中配置 alias 一致
+    // 类比 Maven 的 <dependency> 坐标简写 / IDE 的 source folders
     "paths": {
       "@/*": ["src/*"]
     },
+
+    // types: 需要包含的全局类型声明
+    // 每个条目会查找 node_modules/@types/{name} 或 node_modules/{name}/types
     "types": [
-      "@intlify/unplugin-vue-i18n/types",
-      "vite/client",
-      "element-plus/global",
-      "@types/qrcode",
-      "vite-plugin-svg-icons/client"
+      "@intlify/unplugin-vue-i18n/types", // i18n 插件的类型
+      "vite/client", // Vite 环境变量类型 (import.meta.env)
+      "element-plus/global", // Element Plus 全局组件类型
+      "@types/qrcode", // QRCode 库类型
+      "vite-plugin-svg-icons/client" // SVG 图标插件类型
     ]
   },
-  "include": ["src", "types/**/*.d.ts", "mock/**/*.ts"]
+
+  // include: 哪些文件参与编译/类型检查
+  // 支持 glob 通配符: ** = 任意目录, * = 任意文件
+  "include": [
+    "src", // 项目源码
+    "types/**/*.d.ts", // ★★★ 全局类型声明文件 (env.d.ts, global.d.ts, router.d.ts)
+    "mock/**/*.ts" // Mock 数据
+  ]
+  // exclude: 排除的文件 (下面一行默认排除 dist 和 node_modules)
   // "exclude": ["dist", "node_modules"]
 }

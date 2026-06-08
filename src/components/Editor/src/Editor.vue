@@ -1,35 +1,49 @@
+<!--
+  富文本编辑器组件 Editor.vue
+  功能：基于 wangeditor 5 的富文本编辑器封装
+  支持：v-model 双向绑定、自定义配置、国际化、工具栏、图片 base64 上传
+  wangeditor 的编辑器实例必须使用 shallowRef（不追踪深层响应）以提高性能
+-->
 <script setup lang="ts">
+// Vue 生命周期和响应式 API
 import { onBeforeUnmount, computed, PropType, unref, nextTick, ref, watch, shallowRef } from 'vue'
+// wangeditor for Vue：Editor 编辑器内容区、Toolbar 工具栏
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
+// wangeditor 核心类型和函数
 import { IDomEditor, IEditorConfig, i18nChangeLanguage } from '@wangeditor/editor'
+// propTypes
 import { propTypes } from '@/utils/propTypes'
+// isNumber 判断
 import { isNumber } from '@/utils/is'
+// Element Plus 消息提示
 import { ElMessage } from 'element-plus'
+// 国际化 store，用于切换编辑器语言
 import { useLocaleStore } from '@/store/modules/locale'
 
 const localeStore = useLocaleStore()
-
 const currentLocale = computed(() => localeStore.getCurrentLocale)
 
+// 初始化 wangeditor 语言
 i18nChangeLanguage(unref(currentLocale).lang)
 
 const props = defineProps({
-  editorId: propTypes.string.def('wangeEditor-1'),
-  height: propTypes.oneOfType([Number, String]).def('500px'),
+  editorId: propTypes.string.def('wangeEditor-1'), // 编辑器唯一 ID（支持多个编辑器共存）
+  height: propTypes.oneOfType([Number, String]).def('500px'), // 编辑器高度
   editorConfig: {
-    type: Object as PropType<IEditorConfig>,
+    type: Object as PropType<IEditorConfig>, // 自定义编辑器配置（会与默认配置合并）
     default: () => undefined
   },
-  modelValue: propTypes.string.def('')
+  modelValue: propTypes.string.def('') // v-model 绑定的 HTML 内容
 })
 
 const emit = defineEmits(['change', 'update:modelValue'])
 
-// 编辑器实例，必须用 shallowRef
+// editorRef：编辑器实例，必须用 shallowRef（浅层响应式）避免 wangeditor 内部深层对象触发不必要的重渲染
 const editorRef = shallowRef<IDomEditor>()
 
-const valueHtml = ref('')
+const valueHtml = ref('') // 编辑器内部 HTML 内容（用于 v-model 双向绑定）
 
+// 监听外部 modelValue 变化 -> 同步到 valueHtml
 watch(
   () => props.modelValue,
   (val: string) => {
@@ -38,7 +52,7 @@ watch(
   }
 )
 
-// 监听
+// 监听 valueHtml 变化 -> 发射 update 事件
 watch(
   () => valueHtml.value,
   (val: string) => {
@@ -46,17 +60,19 @@ watch(
   }
 )
 
+// handleCreated：编辑器创建完成回调，保存实例并初始化内容
 const handleCreated = (editor: IDomEditor) => {
   editorRef.value = editor
   valueHtml.value = props.modelValue
 }
 
-// 编辑器配置
+// editorConfig：合并默认配置和自定义配置
 const editorConfig = computed((): IEditorConfig => {
   return Object.assign(
     {
-      readOnly: false,
+      readOnly: false, // 非只读
       customAlert: (s: string, t: string) => {
+        // 自定义警告提示方式，使用 ElMessage
         switch (t) {
           case 'success':
             ElMessage.success(s)
@@ -75,41 +91,36 @@ const editorConfig = computed((): IEditorConfig => {
             break
         }
       },
-      autoFocus: false,
-      scroll: true,
-      uploadImgShowBase64: true
+      autoFocus: false, // 不自动聚焦
+      scroll: true, // 开启滚动
+      uploadImgShowBase64: true // 图片上传转为 base64（无需后端）
     },
     props.editorConfig || {}
   )
 })
 
-const editorStyle = computed(() => {
-  return {
-    height: isNumber(props.height) ? `${props.height}px` : props.height
-  }
-})
+// editorStyle：计算编辑器容器样式
+const editorStyle = computed(() => ({
+  height: isNumber(props.height) ? `${props.height}px` : props.height
+}))
 
-// 回调函数
 const handleChange = (editor: IDomEditor) => {
   emit('change', editor)
 }
 
-// 组件销毁时，及时销毁编辑器
+// 组件销毁前销毁编辑器实例，防止内存泄漏
 onBeforeUnmount(() => {
   const editor = unref(editorRef.value)
-
-  // 销毁，并移除 editor
   editor?.destroy()
 })
 
+// getEditorRef：异步获取编辑器实例（供父组件调用）
 const getEditorRef = async (): Promise<IDomEditor> => {
   await nextTick()
   return unref(editorRef.value) as IDomEditor
 }
 
-defineExpose({
-  getEditorRef
-})
+defineExpose({ getEditorRef })
 </script>
 
 <template>

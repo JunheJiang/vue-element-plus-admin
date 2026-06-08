@@ -1,4 +1,14 @@
 <script setup lang="tsx">
+// ============================================================
+// Search 组件 — 基于 Form 组件的搜索表单封装
+// 专用于列表页面的搜索功能区，提供：
+// 1. 基于 schema 配置的表单项自动渲染
+// 2. 搜索/重置按钮（支持 inline 和 bottom 两种布局）
+// 3. 表单展开/折叠（showExpand）
+// 4. 自动过滤空值项
+// 5. 远程加载选项数据
+// 6. 表单验证（搜索前校验）
+// ============================================================
 import { Form, FormSchema, FormSetProps } from '@/components/Form'
 import { PropType, computed, unref, ref, watch, onMounted } from 'vue'
 import { propTypes } from '@/utils/propTypes'
@@ -12,63 +22,66 @@ import { FormItemProp } from 'element-plus'
 import { isObject, isEmptyVal } from '@/utils/is'
 
 const props = defineProps({
-  // 生成Form的布局结构数组
   schema: {
+    // 配置驱动的表单结构数组
     type: Array as PropType<FormSchema[]>,
     default: () => []
   },
-  // 是否需要栅格布局
-  isCol: propTypes.bool.def(false),
-  // 表单label宽度
-  labelWidth: propTypes.oneOfType([String, Number]).def('auto'),
-  // 操作按钮风格位置
-  layout: propTypes.string.validate((v: string) => ['inline', 'bottom'].includes(v)).def('inline'),
-  // 底部按钮的对齐方式
-  buttonPosition: propTypes.string
+  isCol: propTypes.bool.def(false), // 是否使用栅格布局
+  labelWidth: propTypes.oneOfType([String, Number]).def('auto'), // 标签宽度
+  layout: propTypes.string // 按钮位置：inline(行内) / bottom(底部)
+    .validate((v: string) => ['inline', 'bottom'].includes(v))
+    .def('inline'),
+  buttonPosition: propTypes.string // 底部按钮对齐方式
     .validate((v: string) => ['left', 'center', 'right'].includes(v))
     .def('center'),
-  showSearch: propTypes.bool.def(true),
-  showReset: propTypes.bool.def(true),
-  // 是否显示伸缩
-  showExpand: propTypes.bool.def(false),
-  // 伸缩的界限字段
-  expandField: propTypes.string.def(''),
-  inline: propTypes.bool.def(true),
-  // 是否去除空值项
-  removeNoValueItem: propTypes.bool.def(true),
+  showSearch: propTypes.bool.def(true), // 是否显示搜索按钮
+  showReset: propTypes.bool.def(true), // 是否显示重置按钮
+  showExpand: propTypes.bool.def(false), // 是否显示展开/折叠
+  expandField: propTypes.string.def(''), // 展开/折叠的界限字段名
+  inline: propTypes.bool.def(true), // 是否行内模式
+  removeNoValueItem: propTypes.bool.def(true), // 搜索时是否去除空值项
   model: {
+    // 表单数据
     type: Object as PropType<Recordable>,
     default: () => ({})
   },
-  searchLoading: propTypes.bool.def(false),
-  resetLoading: propTypes.bool.def(false)
+  searchLoading: propTypes.bool.def(false), // 搜索按钮的 loading
+  resetLoading: propTypes.bool.def(false) // 重置按钮的 loading
 })
 
 const emit = defineEmits(['search', 'reset', 'register', 'validate'])
 
+// 搜索区域是否展开（折叠时只显示到 expandField 之前的字段）
 const visible = ref(true)
 
 // 表单数据
 const formModel = ref<Recordable>(props.model)
 
+/**
+ * 计算属性：生成最终的 schema
+ * 1. 如果启用 showExpand 且未展开，将 expandField 之后的字段标记 hidden
+ * 2. 如果 layout=inline，在 schema 末尾追加一个按钮项
+ *    按钮项使用 formItemProps.slots.default 嵌入 ActionButton
+ */
 const newSchema = computed(() => {
   const propsComputed = unref(getProps)
   let schema: FormSchema[] = cloneDeep(propsComputed.schema)
+
+  // 展开/折叠逻辑
   if (propsComputed.showExpand && propsComputed.expandField && !unref(visible)) {
     const index = findIndex(schema, (v: FormSchema) => v.field === propsComputed.expandField)
     schema.map((v, i) => {
-      if (i >= index) {
-        v.hidden = true
-      } else {
-        v.hidden = false
-      }
+      v.hidden = i >= index
       return v
     })
   }
+
+  // inline 布局：在 schema 末尾追加按钮项
   if (propsComputed.layout === 'inline') {
     schema = schema.concat([
       {
-        field: 'action',
+        field: 'action', // 虚拟字段（没有实际数据绑定）
         formItemProps: {
           labelWidth: '0px',
           slots: {
@@ -89,6 +102,7 @@ const newSchema = computed(() => {
                 </div>
               )
             },
+            // label 插槽：返回空 span 占位，保持对齐
             label: () => {
               return <span>&nbsp;</span>
             }
@@ -100,29 +114,30 @@ const newSchema = computed(() => {
   return schema
 })
 
+// 使用 useForm Hook 获取表单操作方法
 const { formRegister, formMethods } = useForm()
 const { getElFormExpose, getFormData, getFormExpose } = formMethods
 
-// useSearch传入的props
+// useSearch 传入的外部 props
 const outsideProps = ref<SearchProps>({})
-
 const mergeProps = ref<SearchProps>({})
 
+// 合并 props 计算属性
 const getProps = computed(() => {
   const propsObj = { ...props }
   Object.assign(propsObj, unref(mergeProps))
   return propsObj
 })
 
+// 动态设置 props
 const setProps = (props: SearchProps = {}) => {
   mergeProps.value = Object.assign(unref(mergeProps), props)
-  // @ts-ignore
-  outsideProps.value = props
+  outsideProps.value = props as any
 }
 
 const schemaRef = ref<FormSchema[]>([])
 
-// 监听表单结构化数组，重新生成formModel
+// 监听 schema 变化，重新初始化 formModel
 watch(
   () => unref(newSchema),
   async (schema = []) => {
@@ -135,10 +150,14 @@ watch(
   }
 )
 
+/**
+ * 过滤空值项
+ * 搜索时只传递有值的参数，避免后端接收大量空参
+ * 递归处理：对象类型需判断内部是否有值
+ */
 const filterModel = async () => {
   const model = await getFormData()
   if (unref(getProps).removeNoValueItem) {
-    // 使用reduce过滤空值，并返回一个新对象
     return Object.keys(model).reduce((prev, next) => {
       const value = model[next]
       if (!isEmptyVal(value)) {
@@ -156,6 +175,7 @@ const filterModel = async () => {
   return model
 }
 
+// 搜索：先验证表单，验证通过后发射 search 事件
 const search = async () => {
   const elFormExpose = await getElFormExpose()
   await elFormExpose?.validate(async (isValid) => {
@@ -166,6 +186,7 @@ const search = async () => {
   })
 }
 
+// 重置：重置表单字段并发射 reset 事件
 const reset = async () => {
   const elFormExpose = await getElFormExpose()
   elFormExpose?.resetFields()
@@ -173,16 +194,19 @@ const reset = async () => {
   emit('reset', model)
 }
 
+// 底部按钮样式
 const bottomButtonStyle = computed(() => {
   return {
     textAlign: unref(getProps).buttonPosition as unknown as 'left' | 'center' | 'right'
   }
 })
 
+// 切换展开/折叠状态
 const setVisible = async () => {
   visible.value = !unref(visible)
 }
 
+// 修改 schema 属性
 const setSchema = (schemaProps: FormSetProps[]) => {
   const { schema } = unref(getProps)
   for (const v of schema) {
@@ -194,22 +218,23 @@ const setSchema = (schemaProps: FormSetProps[]) => {
   }
 }
 
-// 对表单赋值
+// 表单赋值
 const setValues = async (data: Recordable = {}) => {
   formModel.value = Object.assign(props.model, unref(formModel), data)
   const formExpose = await getFormExpose()
   formExpose?.setValues(data)
 }
 
+// 删除表单项
 const delSchema = (field: string) => {
   const { schema } = unref(getProps)
-
   const index = findIndex(schema, (v: FormSchema) => v.field === field)
   if (index > -1) {
     schema.splice(index, 1)
   }
 }
 
+// 添加表单项
 const addSchema = (formSchema: FormSchema, index?: number) => {
   const { schema } = unref(getProps)
   if (index !== void 0) {
@@ -219,6 +244,7 @@ const addSchema = (formSchema: FormSchema, index?: number) => {
   schema.push(formSchema)
 }
 
+// 默认暴露的方法
 const defaultExpose = {
   getElFormExpose,
   setProps,
@@ -235,12 +261,17 @@ onMounted(() => {
 
 defineExpose(defaultExpose)
 
+// 表单验证事件转发
 const onFormValidate = (prop: FormItemProp, isValid: boolean, message: string) => {
   emit('validate', prop, isValid, message)
 }
 </script>
 
 <template>
+  <!--
+    使用 Form 组件渲染搜索表单
+    hide-required-asterisk: 搜索表单通常没有必填标记
+  -->
   <Form
     :model="formModel"
     :is-custom="false"
@@ -253,6 +284,7 @@ const onFormValidate = (prop: FormItemProp, isValid: boolean, message: string) =
     @validate="onFormValidate"
   />
 
+  <!-- bottom 布局：按钮放在表单下方独立一行 -->
   <template v-if="layout === 'bottom'">
     <div :style="bottomButtonStyle">
       <ActionButton

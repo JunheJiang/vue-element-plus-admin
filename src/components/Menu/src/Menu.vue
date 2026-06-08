@@ -1,4 +1,15 @@
 <script lang="tsx">
+// ============================================================
+// Menu 组件 — 侧边栏/顶部导航菜单
+// 基于 Element Plus ElMenu 的二次封装
+// 核心功能：
+// 1. 根据布局类型自动选择 vertical(垂直) / horizontal(水平) 模式
+// 2. 从 permission store 动态获取路由配置渲染菜单项
+// 3. 支持折叠（collapse）和唯一展开（uniqueOpened）
+// 4. 高亮当前路由对应的菜单项
+// 5. 支持 URL 外部链接在新窗口打开
+// 6. 使用 TSX 渲染函数实现复杂逻辑
+// ============================================================
 import { computed, defineComponent, unref, PropType } from 'vue'
 import { ElMenu, ElScrollbar } from 'element-plus'
 import { useAppStore } from '@/store/modules/app'
@@ -23,16 +34,20 @@ export default defineComponent({
   setup(props) {
     const appStore = useAppStore()
 
+    // 当前布局类型
     const layout = computed(() => appStore.getLayout)
 
     const { push, currentRoute } = useRouter()
 
     const permissionStore = usePermissionStore()
 
+    // ============================================================
+    // 根据布局类型计算菜单方向
+    // vertical (垂直):   classic, topLeft, cutMenu
+    // horizontal (水平): top, other
+    // ============================================================
     const menuMode = computed((): 'vertical' | 'horizontal' => {
-      // 竖
       const vertical: LayoutType[] = ['classic', 'topLeft', 'cutMenu']
-
       if (vertical.includes(unref(layout))) {
         return 'vertical'
       } else {
@@ -40,28 +55,38 @@ export default defineComponent({
       }
     })
 
+    // 根据布局类型获取不同的路由列表
+    // cutMenu 模式使用精简后的菜单标签路由
     const routers = computed(() =>
       unref(layout) === 'cutMenu' ? permissionStore.getMenuTabRouters : permissionStore.getRouters
     )
 
-    const collapse = computed(() => appStore.getCollapse)
+    const collapse = computed(() => appStore.getCollapse) // 是否折叠
+    const uniqueOpened = computed(() => appStore.getUniqueOpened) // 是否只保持一个子菜单展开
 
-    const uniqueOpened = computed(() => appStore.getUniqueOpened)
-
+    /**
+     * 计算当前激活的菜单项路径
+     * 如果路由 meta 中定义了 activeMenu，则使用该值
+     * 否则使用当前路径
+     * 用于处理详情页等场景：高亮列表页菜单而非详情页
+     */
     const activeMenu = computed(() => {
       const { meta, path } = unref(currentRoute)
-      // if set path, the sidebar will highlight the path you set
       if (meta.activeMenu) {
         return meta.activeMenu as string
       }
       return path
     })
 
+    /**
+     * 菜单选择事件处理
+     * 如果是 URL 则在新窗口打开
+     * 否则使用 vue-router 导航
+     */
     const menuSelect = (index: string) => {
       if (props.menuSelect) {
         props.menuSelect(index)
       }
-      // 自定义事件
       if (isUrl(index)) {
         window.open(index)
       } else {
@@ -69,19 +94,23 @@ export default defineComponent({
       }
     }
 
+    // 渲染菜单包裹层
     const renderMenuWrap = () => {
       if (unref(layout) === 'top') {
+        // top 布局：水平菜单不需要滚动条
         return renderMenu()
       } else {
+        // 其他布局：使用 ElScrollbar 包裹实现滚动
         return <ElScrollbar>{renderMenu()}</ElScrollbar>
       }
     }
 
+    // 渲染 ElMenu 组件
     const renderMenu = () => {
       return (
         <ElMenu
-          defaultActive={unref(activeMenu)}
-          mode={unref(menuMode)}
+          defaultActive={unref(activeMenu)} // 当前高亮项
+          mode={unref(menuMode)} // 垂直/水平
           collapse={
             unref(layout) === 'top' || unref(layout) === 'cutMenu' ? false : unref(collapse)
           }
@@ -89,6 +118,7 @@ export default defineComponent({
           backgroundColor="var(--left-menu-bg-color)"
           textColor="var(--left-menu-text-color)"
           activeTextColor="var(--left-menu-text-active-color)"
+          // 弹出菜单（dropdown）的 CSS 类名
           popperClass={
             unref(menuMode) === 'vertical'
               ? `${prefixCls}-popper--vertical`
@@ -98,6 +128,7 @@ export default defineComponent({
         >
           {{
             default: () => {
+              // 使用 useRenderMenuItem Hook 递归渲染菜单项
               const { renderMenuItem } = useRenderMenuItem(menuMode)
               return renderMenuItem(unref(routers))
             }
@@ -106,6 +137,11 @@ export default defineComponent({
       )
     }
 
+    // ============================================================
+    // 主渲染函数
+    // 返回包裹 div + ElScrollbar + ElMenu 的结构
+    // 动态切换宽度（折叠/展开）
+    // ============================================================
     return () => (
       <div
         id={prefixCls}
@@ -136,14 +172,14 @@ export default defineComponent({
     width: 100% !important;
     border-right: none;
 
-    // 设置选中时子标题的颜色
+    // 选中时子标题的颜色
     .is-active {
       & > .@{elNamespace}-sub-menu__title {
         color: var(--left-menu-text-active-color) !important;
       }
     }
 
-    // 设置子菜单悬停的高亮和背景色
+    // 菜单项悬停颜色
     .@{elNamespace}-sub-menu__title,
     .@{elNamespace}-menu-item {
       &:hover {
@@ -152,8 +188,9 @@ export default defineComponent({
       }
     }
 
-    // 设置选中时的高亮背景和高亮颜色
+    // 选中项的高亮背景和颜色
     .@{elNamespace}-menu-item.is-active {
+      position: relative;
       color: var(--left-menu-text-active-color) !important;
       background-color: var(--left-menu-bg-active-color) !important;
 
@@ -162,11 +199,7 @@ export default defineComponent({
       }
     }
 
-    .@{elNamespace}-menu-item.is-active {
-      position: relative;
-    }
-
-    // 设置子菜单的背景颜色
+    // 子菜单背景颜色
     .@{elNamespace}-menu {
       .@{elNamespace}-sub-menu__title,
       .@{elNamespace}-menu-item:not(.is-active) {
@@ -178,7 +211,6 @@ export default defineComponent({
   // 折叠时的最小宽度
   :deep(.@{elNamespace}-menu--collapse) {
     width: var(--left-menu-min-width);
-
     & > .is-active,
     & > .is-active > .@{elNamespace}-sub-menu__title {
       position: relative;
@@ -186,21 +218,21 @@ export default defineComponent({
     }
   }
 
-  // 折叠动画的时候，就需要把文字给隐藏掉
+  // 折叠动画时隐藏文字
   :deep(.horizontal-collapse-transition) {
     .@{prefix-cls}__title {
       display: none;
     }
   }
 
-  // 水平菜单
+  // 水平菜单样式
   &__horizontal {
     height: calc(~'var(--top-tool-height)') !important;
 
     :deep(.@{elNamespace}-menu--horizontal) {
       height: calc(~'var(--top-tool-height)');
       border-bottom: none;
-      // 重新设置底部高亮颜色
+
       & > .@{elNamespace}-sub-menu.is-active {
         .@{elNamespace}-sub-menu__title {
           border-bottom-color: var(--el-color-primary) !important;
@@ -216,9 +248,7 @@ export default defineComponent({
       }
 
       .@{prefix-cls}__title {
-        /* stylelint-disable-next-line */
         max-height: calc(~'var(--top-tool-height) - 2px') !important;
-        /* stylelint-disable-next-line */
         line-height: calc(~'var(--top-tool-height) - 2px');
       }
     }
@@ -227,18 +257,17 @@ export default defineComponent({
 </style>
 
 <style lang="less">
+// 弹出子菜单（Popper）样式
 @prefix-cls: ~'@{adminNamespace}-menu-popper';
 
 .@{prefix-cls}--vertical,
 .@{prefix-cls}--horizontal {
-  // 设置选中时子标题的颜色
   .is-active {
     & > .el-sub-menu__title {
       color: var(--left-menu-text-active-color) !important;
     }
   }
 
-  // 设置子菜单悬停的高亮和背景色
   .el-sub-menu__title,
   .el-menu-item {
     &:hover {
@@ -247,7 +276,6 @@ export default defineComponent({
     }
   }
 
-  // 设置选中时的高亮背景
   .el-menu-item.is-active {
     position: relative;
     background-color: var(--left-menu-bg-active-color) !important;
@@ -260,7 +288,7 @@ export default defineComponent({
 
 @submenu-prefix-cls: ~'@{adminNamespace}-submenu-popper';
 
-// 设置子菜单溢出时滚动样式
+// 子菜单溢出时滚动
 .@{submenu-prefix-cls}--vertical {
   max-height: 100%;
   overflow-y: auto;

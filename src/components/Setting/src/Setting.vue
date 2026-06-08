@@ -1,68 +1,68 @@
+<!--
+  设置面板组件 Setting.vue
+  功能：固定在页面右侧的设置按钮，点击打开抽屉面板
+  包含：主题切换、布局切换、系统主题色、头部主题色、菜单主题色、界面显示选项、配置拷贝、缓存清空
+-->
 <script setup lang="ts">
+// Element Plus 抽屉、分隔线、消息提示
 import { ElDrawer, ElDivider, ElMessage } from 'element-plus'
 import { ref, unref } from 'vue'
+// 国际化
 import { useI18n } from '@/hooks/web/useI18n'
+// 主题切换组件
 import { ThemeSwitch } from '@/components/ThemeSwitch'
+// useCssVar：读取 CSS 变量值
 import { useCssVar } from '@vueuse/core'
+// 应用配置 store
 import { useAppStore } from '@/store/modules/app'
+// trim 去除空格、setCssVar 设置 CSS 变量
 import { trim, setCssVar } from '@/utils'
+// 颜色选择器组件
 import ColorRadioPicker from './components/ColorRadioPicker.vue'
+// 界面显示设置组件
 import InterfaceDisplay from './components/InterfaceDisplay.vue'
+// 布局选择器组件
 import LayoutRadioPicker from './components/LayoutRadioPicker.vue'
+// 本地存储 hook
 import { useStorage } from '@/hooks/web/useStorage'
+// 剪贴板 hook（复制配置）
 import { useClipboard } from '@vueuse/core'
+// 设计工具 hook
 import { useDesign } from '@/hooks/web/useDesign'
 
 const { clear: storageClear } = useStorage('localStorage')
 
 const { getPrefixCls } = useDesign()
-
 const prefixCls = getPrefixCls('setting')
 
 const appStore = useAppStore()
-
 const { t } = useI18n()
 
-const drawer = ref(false)
+const drawer = ref(false) // 抽屉是否打开
 
-// 主题色相关
+// ---------- 主题色 ----------
 const systemTheme = ref(appStore.getTheme.elColorPrimary)
 
 const setSystemTheme = (color: string) => {
-  setCssVar('--el-color-primary', color)
-  appStore.setTheme({ elColorPrimary: color })
+  setCssVar('--el-color-primary', color) // 设置 CSS 变量
+  appStore.setTheme({ elColorPrimary: color }) // 保存到 store
   const leftMenuBgColor = useCssVar('--left-menu-bg-color', document.documentElement)
-  setMenuTheme(trim(unref(leftMenuBgColor) as string))
+  setMenuTheme(trim(unref(leftMenuBgColor) as string)) // 同步更新菜单主题
 }
 
-// 头部主题相关
+// ---------- 头部主题 ----------
 const headerTheme = ref(appStore.getTheme.topHeaderBgColor || '')
-
 const setHeaderTheme = (color: string) => {
   appStore.setHeaderTheme(color)
 }
 
-// 菜单主题相关
+// ---------- 菜单主题 ----------
 const menuTheme = ref(appStore.getTheme.leftMenuBgColor || '')
-
 const setMenuTheme = (color: string) => {
   appStore.setMenuTheme(color)
 }
 
-// 监听layout变化，重置一些主题色
-// watch(
-//   () => layout.value,
-//   (n) => {
-//     if (n === 'top' && !appStore.getIsDark) {
-//       headerTheme.value = '#fff'
-//       setHeaderTheme('#fff')
-//     } else {
-//       setMenuTheme(unref(menuTheme))
-//     }
-//   }
-// )
-
-// 拷贝
+// ---------- 拷贝配置 ----------
 const copyConfig = async () => {
   const { copy, copied, isSupported } = useClipboard({
     source: `
@@ -100,33 +100,19 @@ const copyConfig = async () => {
       currentSize: '${appStore.getCurrentSize}',
       // 主题相关
       theme: {
-        // 主题色
         elColorPrimary: '${appStore.getTheme.elColorPrimary}',
-        // 左侧菜单边框颜色
         leftMenuBorderColor: '${appStore.getTheme.leftMenuBorderColor}',
-        // 左侧菜单背景颜色
         leftMenuBgColor: '${appStore.getTheme.leftMenuBgColor}',
-        // 左侧菜单浅色背景颜色
         leftMenuBgLightColor: '${appStore.getTheme.leftMenuBgLightColor}',
-        // 左侧菜单选中背景颜色
         leftMenuBgActiveColor: '${appStore.getTheme.leftMenuBgActiveColor}',
-        // 左侧菜单收起选中背景颜色
         leftMenuCollapseBgActiveColor: '${appStore.getTheme.leftMenuCollapseBgActiveColor}',
-        // 左侧菜单字体颜色
         leftMenuTextColor: '${appStore.getTheme.leftMenuTextColor}',
-        // 左侧菜单选中字体颜色
         leftMenuTextActiveColor: '${appStore.getTheme.leftMenuTextActiveColor}',
-        // logo字体颜色
         logoTitleTextColor: '${appStore.getTheme.logoTitleTextColor}',
-        // logo边框颜色
         logoBorderColor: '${appStore.getTheme.logoBorderColor}',
-        // 头部背景颜色
         topHeaderBgColor: '${appStore.getTheme.topHeaderBgColor}',
-        // 头部字体颜色
         topHeaderTextColor: '${appStore.getTheme.topHeaderTextColor}',
-        // 头部悬停颜色
         topHeaderHoverColor: '${appStore.getTheme.topHeaderHoverColor}',
-        // 头部边框颜色
         topToolBorderColor: '${appStore.getTheme.topToolBorderColor}'
       }
     `,
@@ -142,10 +128,10 @@ const copyConfig = async () => {
   }
 }
 
-// 清空缓存
+// ---------- 清空缓存 ----------
 const clear = () => {
-  storageClear()
-  window.location.reload()
+  storageClear() // 清空 localStorage
+  window.location.reload() // 刷新页面
 }
 </script>
 

@@ -1,3 +1,6 @@
+// tagsView.ts — 多标签页 Store
+// 管理: 标签栏显示列表 + keep-alive 缓存集合
+// 类似浏览器标签页: visitedViews=已打开的, cachedViews=缓存哪些
 import router from '@/router'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { getRawRoute } from '@/utils/routerHelper'
@@ -6,6 +9,7 @@ import { store } from '../index'
 import { findIndex } from '@/utils'
 import { useUserStoreWithOut } from './user'
 
+// TagsViewState: 标签页状态类型
 export interface TagsViewState {
   visitedViews: RouteLocationNormalizedLoaded[]
   cachedViews: Set<string>
@@ -13,11 +17,13 @@ export interface TagsViewState {
 }
 
 export const useTagsViewStore = defineStore('tagsView', {
+  // ── state ──
   state: (): TagsViewState => ({
     visitedViews: [],
     cachedViews: new Set(),
     selectedTag: undefined
   }),
+  // ── getters: 计算属性 ──
   getters: {
     getVisitedViews(): RouteLocationNormalizedLoaded[] {
       return this.visitedViews
@@ -29,6 +35,7 @@ export const useTagsViewStore = defineStore('tagsView', {
       return this.selectedTag
     }
   },
+  // ── actions: 标签页操作方法 ──
   actions: {
     // 新增缓存和tag
     addView(view: RouteLocationNormalizedLoaded): void {
@@ -158,6 +165,7 @@ export const useTagsViewStore = defineStore('tagsView', {
   persist: false
 })
 
+// useTagsViewStoreWithOut — 组件外部使用
 export const useTagsViewStoreWithOut = () => {
   return useTagsViewStore(store)
 }

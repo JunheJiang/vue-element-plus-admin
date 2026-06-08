@@ -191,7 +191,10 @@ export default {
     personal: 'Personal',
     avatars: 'Avatars',
     iAgree: 'I agree',
-    tree: 'Tree'
+    tree: 'Tree',
+    lifecycleDemo: 'Lifecycle',
+    vueLifecycle: 'Vue Lifecycle',
+    reactLifecycle: 'React Lifecycle'
   },
   permission: {
     hasPermission: 'Please set the operation permission value'

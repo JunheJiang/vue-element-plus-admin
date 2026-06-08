@@ -1,3 +1,6 @@
+// user.ts — 用户认证 Store
+// 管理: token、用户信息、角色路由、登录态
+// 类比后端: SecurityContextHolder + UserSession
 import { defineStore } from 'pinia'
 import { store } from '../index'
 import { UserType } from '@/api/login/types'
@@ -7,6 +10,7 @@ import { loginOutApi } from '@/api/login'
 import { useTagsViewStore } from './tagsView'
 import router from '@/router'
 
+// UserState: 用户状态类型
 interface UserState {
   userInfo?: UserType
   tokenKey: string
@@ -17,6 +21,7 @@ interface UserState {
 }
 
 export const useUserStore = defineStore('user', {
+  // ── state: 初始数据（token 空 = 未登录） ──
   state: (): UserState => {
     return {
       userInfo: undefined,
@@ -28,6 +33,7 @@ export const useUserStore = defineStore('user', {
       loginInfo: undefined
     }
   },
+  // ── getters: 只读查询 ──
   getters: {
     getTokenKey(): string {
       return this.tokenKey
@@ -48,6 +54,7 @@ export const useUserStore = defineStore('user', {
       return this.loginInfo
     }
   },
+  // ── actions: 登录/退出/重置 ──
   actions: {
     setTokenKey(tokenKey: string) {
       this.tokenKey = tokenKey
@@ -94,9 +101,11 @@ export const useUserStore = defineStore('user', {
       this.loginInfo = loginInfo
     }
   },
+  // persist: true — token 自动持久化到 localStorage
   persist: true
 })
 
+// useUserStoreWithOut — 组件外部使用
 export const useUserStoreWithOut = () => {
   return useUserStore(store)
 }

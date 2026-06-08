@@ -1,3 +1,5 @@
+// locale.ts — 国际化语言 Store
+// 管理: 当前语言、Element Plus 语言包、可选语言列表
 import { defineStore } from 'pinia'
 import { store } from '../index'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
@@ -11,12 +13,14 @@ const elLocaleMap = {
   'zh-CN': zhCn,
   en: en
 }
+// LocaleState: 语言状态类型
 interface LocaleState {
   currentLocale: LocaleDropdownType
   localeMap: LocaleDropdownType[]
 }
 
 export const useLocaleStore = defineStore('locales', {
+  // ── state: 从 localStorage 恢复上次语言 ──
   state: (): LocaleState => {
     return {
       currentLocale: {
@@ -36,6 +40,7 @@ export const useLocaleStore = defineStore('locales', {
       ]
     }
   },
+  // ── getters ──
   getters: {
     getCurrentLocale(): LocaleDropdownType {
       return this.currentLocale
@@ -44,6 +49,7 @@ export const useLocaleStore = defineStore('locales', {
       return this.localeMap
     }
   },
+  // ── actions: 切换语言（同步更新 Element Plus 组件语言） ──
   actions: {
     setCurrentLocale(localeMap: LocaleDropdownType) {
       // this.locale = Object.assign(this.locale, localeMap)
@@ -54,6 +60,7 @@ export const useLocaleStore = defineStore('locales', {
   }
 })
 
+// useLocaleStoreWithOut — 组件外部使用
 export const useLocaleStoreWithOut = () => {
   return useLocaleStore(store)
 }

@@ -1,3 +1,5 @@
+// lock.ts — 锁屏 Store（类似 Windows Win+L）
+// 流程: 锁屏 → 输入密码 → 密码匹配 → 解锁
 import { defineStore } from 'pinia'
 import { store } from '../index'
 
